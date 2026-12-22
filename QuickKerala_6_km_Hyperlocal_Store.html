@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickKerala — 15-20 Min Hyperlocal Grocery Delivery</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Hide scrollbar for horizontal category pills while keeping scroll functionality */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Smooth slide-over animation */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased pb-28">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3">
+      <!-- Top Row: Brand & 6 km Hub Selector -->
+      <div class="flex items-center justify-between gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+            ⚡
+          </div>
+          <div class="leading-tight">
+            <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Quick<span class="text-brand-600">Kerala</span></h1>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-brand-700">6 km Hub Network</p>
+          </div>
+        </div>
+
+        <!-- Hub / Zone Selector Button -->
+        <button id="openHubBtn" type="button" class="flex flex-col items-end text-right bg-brand-50 hover:bg-brand-100 active:scale-[0.99] transition rounded-xl px-3 py-1.5 border border-brand-200 max-w-[60%]">
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-700">
+            <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+            15–20 mins delivery
+          </span>
+          <span class="inline-flex items-center gap-1 text-xs font-semibold text-slate-800 truncate max-w-full">
+            <span id="selectedHubLabel">Paivalike Hub</span>
+            <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="mt-3 relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Search rice, milk, onion, snacks, medicines..."
+          class="w-full pl-10 pr-4 py-2.5 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-brand-500 rounded-xl text-sm outline-none transition"
+        />
+      </div>
+    </div>
+
+    <!-- Horizontal Scrollable Category Pills -->
+    <div class="max-w-5xl mx-auto px-4 pb-3 overflow-x-auto no-scrollbar">
+      <div id="categoryPills" class="flex items-center gap-2 whitespace-nowrap">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-4">
+    <!-- Promo / Free Delivery Banner -->
+    <div class="mb-4 rounded-2xl bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-500 text-white p-4 shadow-sm flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-100">Active Zone: <span id="bannerHubName">Paivalike Hub</span> (3 km radius)</p>
+        <h2 class="text-base sm:text-lg font-bold mt-0.5">Free delivery on orders above ₹200</h2>
+        <p class="text-xs text-emerald-50 mt-0.5">Fresh groceries packed directly from our 6 km dark store.</p>
+      </div>
+      <div class="text-3xl sm:text-4xl shrink-0">🛵</div>
+    </div>
+
+    <!-- Section Header -->
+    <div class="flex items-center justify-between mb-3">
+      <h3 id="activeCategoryTitle" class="text-base font-bold text-slate-900">All Items</h3>
+      <span id="productCount" class="text-xs font-medium text-slate-500">0 items</span>
+    </div>
+
+    <!-- Responsive Product Grid -->
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Populated dynamically by JavaScript -->
+    </div>
+
+    <!-- Empty Search State -->
+    <div id="emptyState" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 mt-4">
+      <div class="text-4xl mb-2">🔍</div>
+      <p class="text-sm font-semibold text-slate-800">No items matched your search</p>
+      <p class="text-xs text-slate-500 mt-1">Try searching for "rice", "milk", "soap", or reset your category filter.</p>
+      <button id="resetFiltersBtn" type="button" class="mt-3 px-4 py-2 bg-brand-600 text-white text-xs font-semibold rounded-xl hover:bg-brand-700 transition">
+        Show All Items
+      </button>
+    </div>
+  </main>
+
+  <!-- Floating Bottom Cart Bar -->
+  <div id="floatingCartBar" class="hidden fixed bottom-4 inset-x-0 z-30 px-4 pointer-events-none">
+    <div class="max-w-lg mx-auto pointer-events-auto">
+      <button id="openCartBtn" type="button" class="w-full bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between transition">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center font-bold text-sm" id="cartBarCount">0</div>
+          <div class="text-left leading-tight">
+            <p class="text-xs text-emerald-100 font-medium" id="cartBarItemsLabel">0 items</p>
+            <p class="text-sm font-extrabold" id="cartBarTotal">₹0</p>
+          </div>
+        </div>
+        <div class="inline-flex items-center gap-1.5 text-sm font-bold bg-white/15 px-3 py-1.5 rounded-xl">
+          <span>View Cart</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hub / Zone Selection Modal -->
+  <div id="hubModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Select Your 6 km Hub</h3>
+          <p class="text-xs text-slate-500">Choose your nearest dark store for 15–20 min delivery</p>
+        </div>
+        <button id="closeHubBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          ✕
+        </button>
+      </div>
+
+      <!-- Demo Location Detection Button -->
+      <button id="detectLocationBtn" type="button" class="w-full mb-4 flex items-center justify-center gap-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-sm py-2.5 px-4 rounded-xl border border-brand-200 transition">
+        <span>📍</span>
+        <span>Detect Location (Demo)</span>
+      </button>
+
+      <!-- Hub Options -->
+      <div id="hubList" class="space-y-2.5">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Cart & WhatsApp Checkout Modal -->
+  <div id="cartModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-end bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full sm:max-w-md h-[92vh] sm:h-full rounded-t-3xl sm:rounded-none flex flex-col shadow-2xl animate-slide-up">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Your Cart & Checkout</h3>
+          <p class="text-xs text-brand-700 font-semibold">Fulfilled by <span id="cartHubName">Paivalike Hub</span> • 15–20 mins</p>
+        </div>
+        <button id="closeCartBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">
+          ✕
+        </button>
+      </div>
+
+      <!-- Scrollable Cart Body -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+        <!-- Cart Items Container -->
+        <div id="cartItemsContainer" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Bill Summary -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-sm">
+          <h4 class="font-bold text-slate-800 mb-1">Bill Summary</h4>
+          <div class="flex justify-between text-slate-600">
+            <span>Item Total</span>
+            <span id="billItemTotal" class="font-medium">₹0</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Delivery Charge <span class="text-[11px] text-slate-400">(Free above ₹200)</span></span>
+            <span id="billDeliveryCharge" class="font-medium">₹0</span>
+          </div>
+          <div class="border-t border-slate-200 pt-2 mt-2 flex justify-between text-base font-extrabold text-slate-900">
+            <span>Grand Total</span>
+            <span id="billGrandTotal">₹0</span>
+          </div>
+          <p id="freeDeliveryHint" class="text-[11px] font-semibold text-brand-700 pt-1"></p>
+        </div>
+
+        <!-- Delivery Details Form -->
+        <form id="checkoutForm" class="space-y-3">
+          <h4 class="font-bold text-slate-800 text-sm">Delivery Details</h4>
+          <div>
+            <label for="custName" class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+            <input id="custName" type="text" required placeholder="e.g., Rahul Nair" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 text-sm outline-none" />
+          </div>
+          <div>
+            <label for="custPhone" class="block text-xs font-semibold text-slate-600 mb-1">Mobile Number *</label>
+            <input id="custPhone" type="tel" required placeholder="e.g., 9876543210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 text-sm outline-none" />
+          </div>
+          <div>
+            <label for="custAddress" class="block text-xs font-semibold text-slate-600 mb-1">House Name / Address & Landmark *</label>
+            <textarea id="custAddress" rows="2" required placeholder="e.g., Rose Villa, Near Panchayath Office, Paivalike" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 text-sm outline-none resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Payment Preference</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-brand-50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+                <input type="radio" name="paymentMethod" value="UPI on Delivery" checked class="accent-brand-600" />
+                <span class="text-xs font-semibold text-slate-800">UPI on Delivery</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-brand-50 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+                <input type="radio" name="paymentMethod" value="Cash on Delivery" class="accent-brand-600" />
+                <span class="text-xs font-semibold text-slate-800">Cash on Delivery</span>
+              </label>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Sticky Checkout Footer -->
+      <div class="p-4 border-t border-slate-200 bg-white">
+        <button id="whatsappOrderBtn" type="button" class="w-full bg-[#25D366] hover:bg-[#1fb959] active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm transition">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.625.846 5.059 2.284 7.033l-1.491 5.448 5.573-1.462c1.908 1.258 4.19 1.981 6.634 1.981 6.627 0 12-5.373 12-12s-5.373-12-12-12z"/>
+          </svg>
+          <span>Order via WhatsApp</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg">
+    Notification message
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION: Change this WhatsApp number to your store's live number
+    // Format: Country code + 10-digit number (no '+' or spaces)
+    // =========================================================================
+    const STORE_WHATSAPP_NUMBER = '919061904122';
+
+    // Available 6 km Hubs
+    const HUBS = [
+      { id: 'paivalike', name: 'Paivalike Hub', area: 'Paivalike Panchayath • 3 km radius', eta: '15–20 mins' },
+      { id: 'uppala', name: 'Uppala Hub', area: 'Uppala Town & NH-66 • 3 km radius', eta: '15–20 mins' },
+      { id: 'kunjathur', name: 'Kunjathur Hub', area: 'Kunjathur & Hosangadi • 3 km radius', eta: '15–20 mins' },
+    ];
+
+    // Product Categories
+    const CATEGORIES = [
+      { id: 'all', label: 'All Items', icon: '🛒' },
+      { id: 'grocery', label: 'Grocery & Staples', icon: '🌾' },
+      { id: 'dairy', label: 'Dairy, Bread & Eggs', icon: '🥛' },
+      { id: 'produce', label: 'Fresh Fruits & Veg', icon: '🥬' },
+      { id: 'snacks', label: 'Snacks, Tea & Drinks', icon: '☕' },
+      { id: 'personal', label: 'Personal Care', icon: '🧴' },
+      { id: 'home', label: 'Home Care & Cleaning', icon: '🧹' },
+      { id: 'instant', label: 'Instant & Kitchen', icon: '🍳' },
+      { id: 'medicine', label: 'Quick Medicine / OTC', icon: '🩹' },
+    ];
+
+    // Product Catalog (32 realistic Kerala hyperlocal SKUs)
+    const PRODUCTS = [
+      // Grocery & Staples
+      { id: 1, category: 'grocery', name: 'Matta Rice (Palakkadan)', unit: '5 kg', price: 245, mrp: 280, icon: '🍚' },
+      { id: 2, category: 'grocery', name: 'Pure Coconut Oil', unit: '1 L', price: 185, mrp: 210, icon: '🥥' },
+      { id: 3, category: 'grocery', name: 'Refined Sugar', unit: '1 kg', price: 46, mrp: 52, icon: '🧂' },
+      { id: 4, category: 'grocery', name: 'Toor Dal (Parippu)', unit: '1 kg', price: 158, mrp: 175, icon: '🫘' },
+      { id: 5, category: 'grocery', name: 'Roasted Puttupodi', unit: '1 kg', price: 68, mrp: 80, icon: '🌾' },
+
+      // Dairy, Bread & Eggs
+      { id: 6, category: 'dairy', name: 'Milma Fresh Milk', unit: '500 ml', price: 28, mrp: 28, icon: '🥛' },
+      { id: 7, category: 'dairy', name: 'Milma Curd (Thayir)', unit: '400 g', price: 32, mrp: 35, icon: '🥣' },
+      { id: 8, category: 'dairy', name: 'Soft White Bread', unit: '400 g', price: 45, mrp: 50, icon: '🍞' },
+      { id: 9, category: 'dairy', name: 'Farm Fresh Eggs', unit: '6 pcs', price: 42, mrp: 48, icon: '🥚' },
+
+      // Fresh Fruits & Veg
+      { id: 10, category: 'produce', name: 'Big Onion (Savaala)', unit: '1 kg', price: 38, mrp: 45, icon: '🧅' },
+      { id: 11, category: 'produce', name: 'Country Tomato', unit: '1 kg', price: 34, mrp: 42, icon: '🍅' },
+      { id: 12, category: 'produce', name: 'Green Chilli', unit: '250 g', price: 22, mrp: 28, icon: '🌶️' },
+      { id: 13, category: 'produce', name: 'Nendrapazham', unit: '1 kg', price: 58, mrp: 68, icon: '🍌' },
+      { id: 14, category: 'produce', name: 'Fresh Red Apple', unit: '500 g', price: 95, mrp: 115, icon: '🍎' },
+
+      // Snacks, Tea & Drinks
+      { id: 15, category: 'snacks', name: 'Kerala Tea Powder', unit: '250 g', price: 110, mrp: 125, icon: '☕' },
+      { id: 16, category: 'snacks', name: 'Marie Biscuits', unit: '1 pack', price: 30, mrp: 35, icon: '🍪' },
+      { id: 17, category: 'snacks', name: 'Banana Chips (Coconut Oil)', unit: '200 g', price: 85, mrp: 99, icon: '🥔' },
+      { id: 18, category: 'snacks', name: 'Maggi Masala Noodles', unit: '4 pack', price: 56, mrp: 60, icon: '🍜' },
+      { id: 19, category: 'snacks', name: 'Tender Coconut Water', unit: '200 ml', price: 35, mrp: 40, icon: '🥤' },
+
+      // Personal Care
+      { id: 20, category: 'personal', name: 'Herbal Bath Soap', unit: '125 g', price: 42, mrp: 48, icon: '🧼' },
+      { id: 21, category: 'personal', name: 'Total Care Toothpaste', unit: '150 g', price: 95, mrp: 110, icon: '🪥' },
+      { id: 22, category: 'personal', name: 'Daily Care Shampoo', unit: '180 ml', price: 125, mrp: 145, icon: '🧴' },
+      { id: 23, category: 'personal', name: 'Pure Coconut Hair Oil', unit: '200 ml', price: 82, mrp: 95, icon: '🫙' },
+
+      // Home Care & Cleaning
+      { id: 24, category: 'home', name: 'Active Washing Powder', unit: '1 kg', price: 138, mrp: 155, icon: '🧺' },
+      { id: 25, category: 'home', name: 'Lemon Dishwash Bar', unit: '200 g', price: 24, mrp: 28, icon: '🧽' },
+      { id: 26, category: 'home', name: 'Disinfectant Floor Cleaner', unit: '500 ml', price: 105, mrp: 120, icon: '🧹' },
+      { id: 27, category: 'home', name: 'Mosquito Liquid Refill', unit: '45 ml', price: 78, mrp: 85, icon: '🦟' },
+
+      // Instant & Kitchen
+      { id: 28, category: 'instant', name: 'Idli / Dosa Batter', unit: '1 kg', price: 55, mrp: 65, icon: '🥞' },
+      { id: 29, category: 'instant', name: 'Rich Tomato Ketchup', unit: '500 g', price: 92, mrp: 110, icon: '🥫' },
+      { id: 30, category: 'instant', name: 'Steel Gas Lighter', unit: '1 pc', price: 75, mrp: 99, icon: '🔥' },
+      { id: 31, category: 'instant', name: 'Alkaline AA Batteries', unit: '4 pcs', price: 65, mrp: 80, icon: '🔋' },
+
+      // Quick Medicine / OTC
+      { id: 32, category: 'medicine', name: 'Waterproof Band-Aid', unit: '10 strips', price: 32, mrp: 40, icon: '🩹' },
+      { id: 33, category: 'medicine', name: 'Antiseptic Liquid', unit: '125 ml', price: 68, mrp: 75, icon: '🧪' },
+      { id: 34, category: 'medicine', name: 'Pain Relief Balm', unit: '25 ml', price: 54, mrp: 60, icon: '🫗' },
+      { id: 35, category: 'medicine', name: 'ORS Hydration Packet', unit: '21 g', price: 22, mrp: 25, icon: '💧' },
+    ];
+
+    // Persistent State Keys
+    const STORAGE_CART_KEY = 'quickkerala_cart_v1';
+    const STORAGE_HUB_KEY = 'quickkerala_hub_v1';
+
+    // App State
+    let selectedCategory = 'all';
+    let searchQuery = '';
+    let cart = loadFromStorage(STORAGE_CART_KEY, {});
+    let selectedHubId = loadFromStorage(STORAGE_HUB_KEY, HUBS[0].id);
+
+    // Safe localStorage Helpers
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveToStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage quota errors gracefully
+      }
+    }
+
+    // Show non-blocking toast notification
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    // Get active hub object
+    function getActiveHub() {
+      return HUBS.find(h => h.id === selectedHubId) || HUBS[0];
+    }
+
+    // Render Hub UI labels and Hub list modal
+    function renderHubUI() {
+      const activeHub = getActiveHub();
+      document.getElementById('selectedHubLabel').textContent = activeHub.name;
+      document.getElementById('bannerHubName').textContent = activeHub.name;
+      document.getElementById('cartHubName').textContent = activeHub.name;
+
+      const hubList = document.getElementById('hubList');
+      hubList.innerHTML = HUBS.map(hub => {
+        const isActive = hub.id === activeHub.id;
+        return `
+          <button
+            type="button"
+            onclick="selectHub('${hub.id}')"
+            class="w-full text-left p-3.5 rounded-2xl border transition flex items-center justify-between ${
+              isActive
+                ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600'
+                : 'border-slate-200 hover:border-brand-300 bg-white'
+            }"
+          >
+            <div>
+              <p class="text-sm font-bold text-slate-900">${hub.name}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${hub.area}</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${
+              isActive ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'
+            }">${isActive ? 'Selected' : hub.eta}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectHub = function(hubId) {
+      selectedHubId = hubId;
+      saveToStorage(STORAGE_HUB_KEY, selectedHubId);
+      renderHubUI();
+      closeModal('hubModal');
+      showToast(`Switched to ${getActiveHub().name} (15–20 mins delivery)`);
+    };
+
+    // Render Category Pills
+    function renderCategories() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = cat.id === selectedCategory;
+        return `
+          <button
+            type="button"
+            onclick="setCategory('${cat.id}')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition border ${
+              isActive
+                ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            <span>${cat.icon}</span>
+            <span>${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.setCategory = function(catId) {
+      selectedCategory = catId;
+      const cat = CATEGORIES.find(c => c.id === catId);
+      document.getElementById('activeCategoryTitle').textContent = cat ? cat.label : 'All Items';
+      renderCategories();
+      renderProducts();
+    };
+
+    // Render Products Grid
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      const emptyState = document.getElementById('emptyState');
+      const countLabel = document.getElementById('productCount');
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = PRODUCTS.filter(item => {
+        const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
+        const matchesSearch = !q || item.name.toLowerCase().includes(q) || item.unit.toLowerCase().includes(q);
+        return matchesCat && matchesSearch;
+      });
+
+      countLabel.textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(item => {
+        const qty = cart[item.id] || 0;
+        const hasDiscount = item.mrp && item.mrp > item.price;
+        const discountPct = hasDiscount ? Math.round(((item.mrp - item.price) / item.mrp) * 100) : 0;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 flex flex-col justify-between hover:shadow-md transition relative">
+            ${hasDiscount ? `<span class="absolute top-2.5 left-2.5 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${discountPct}% OFF</span>` : ''}
+            
+            <!-- Visual Icon Box -->
+            <div class="w-full h-24 rounded-xl bg-slate-50 flex items-center justify-center text-4xl mb-2.5 border border-slate-100">
+              ${item.icon}
+            </div>
+
+            <!-- Item Details -->
+            <div class="flex-1">
+              <p class="text-[11px] font-medium text-slate-500">${item.unit}</p>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug mt-0.5 line-clamp-2">${item.name}</h4>
+            </div>
+
+            <!-- Price & ADD / Stepper -->
+            <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
+              <div class="leading-tight">
+                <p class="text-sm font-extrabold text-slate-900">₹${item.price}</p>
+                ${hasDiscount ? `<p class="text-[10px] text-slate-400 line-through">₹${item.mrp}</p>` : ''}
+              </div>
+
+              ${qty === 0 ? `
+                <button
+                  type="button"
+                  onclick="updateQty(${item.id}, 1)"
+                  class="px-3.5 py-1.5 rounded-xl border-2 border-brand-600 text-brand-700 bg-brand-50 hover:bg-brand-600 hover:text-white text-xs font-extrabold transition active:scale-95"
+                >
+                  ADD
+                </button>
+              ` : `
+                <div class="flex items-center bg-brand-600 text-white rounded-xl overflow-hidden shadow-sm">
+                  <button type="button" onclick="updateQty(${item.id}, -1)" class="px-2.5 py-1.5 hover:bg-brand-700 font-bold text-xs">−</button>
+                  <span class="px-1.5 text-xs font-bold min-w-[20px] text-center">${qty}</span>
+                  <button type="button" onclick="updateQty(${item.id}, 1)" class="px-2.5 py-1.5 hover:bg-brand-700 font-bold text-xs">+</button>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Update Cart Quantity
+    window.updateQty = function(productId, delta) {
+      const current = cart[productId] || 0;
+      const next = current + delta;
+      if (next <= 0) {
+        delete cart[productId];
+      } else {
+        cart[productId] = next;
+      }
+      saveToStorage(STORAGE_CART_KEY, cart);
+      renderProducts();
+      renderCartUI();
+    };
+
+    window.removeItem = function(productId) {
+      delete cart[productId];
+      saveToStorage(STORAGE_CART_KEY, cart);
+      renderProducts();
+      renderCartUI();
+    };
+
+    // Calculate Cart Totals
+    function getCartTotals() {
+      let itemCount = 0;
+      let itemTotal = 0;
+      const items = [];
+
+      for (const [idStr, qty] of Object.entries(cart)) {
+        const product = PRODUCTS.find(p => p.id === Number(idStr));
+        if (product && qty > 0) {
+          const lineTotal = product.price * qty;
+          itemCount += qty;
+          itemTotal += lineTotal;
+          items.push({ ...product, qty, lineTotal });
+        }
+      }
+
+      const deliveryCharge = itemTotal === 0 || itemTotal >= 200 ? 0 : 20;
+      const grandTotal = itemTotal + deliveryCharge;
+      return { items, itemCount, itemTotal, deliveryCharge, grandTotal };
+    }
+
+    // Render Floating Cart Bar & Checkout Modal
+    function renderCartUI() {
+      const { items, itemCount, itemTotal, deliveryCharge, grandTotal } = getCartTotals();
+
+      const floatingBar = document.getElementById('floatingCartBar');
+      if (itemCount > 0) {
+        floatingBar.classList.remove('hidden');
+        document.getElementById('cartBarCount').textContent = itemCount;
+        document.getElementById('cartBarItemsLabel').textContent = `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
+        document.getElementById('cartBarTotal').textContent = `₹${grandTotal}`;
+      } else {
+        floatingBar.classList.add('hidden');
+      }
+
+      const container = document.getElementById('cartItemsContainer');
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+            <p class="text-3xl mb-1">🛒</p>
+            <p class="text-sm font-semibold text-slate-700">Your cart is empty</p>
+            <p class="text-xs text-slate-500 mt-0.5">Add groceries to get 15–20 min delivery.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = items.map(item => `
+          <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-2xl shrink-0 border border-slate-100">${item.icon}</div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${item.name}</p>
+                <p class="text-[11px] text-slate-500">${item.unit} • ₹${item.price} each</p>
+                <button type="button" onclick="removeItem(${item.id})" class="text-[10px] font-semibold text-rose-600 hover:underline mt-0.5">Remove</button>
+              </div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-1">
+              <div class="flex items-center bg-brand-600 text-white rounded-lg overflow-hidden">
+                <button type="button" onclick="updateQty(${item.id}, -1)" class="px-2 py-1 hover:bg-brand-700 font-bold text-xs">−</button>
+                <span class="px-1.5 text-xs font-bold">${item.qty}</span>
+                <button type="button" onclick="updateQty(${item.id}, 1)" class="px-2 py-1 hover:bg-brand-700 font-bold text-xs">+</button>
+              </div>
+              <p class="text-xs font-bold text-slate-900">₹${item.lineTotal}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('billItemTotal').textContent = `₹${itemTotal}`;
+      document.getElementById('billDeliveryCharge').textContent = deliveryCharge === 0 ? 'FREE' : `₹${deliveryCharge}`;
+      document.getElementById('billGrandTotal').textContent = `₹${grandTotal}`;
+
+      const hint = document.getElementById('freeDeliveryHint');
+      if (itemTotal > 0 && itemTotal < 200) {
+        hint.textContent = `Add ₹${200 - itemTotal} more for FREE delivery!`;
+      } else if (itemTotal >= 200) {
+        hint.textContent = `🎉 You unlocked FREE delivery!`;
+      } else {
+        hint.textContent = '';
+      }
+    }
+
+    // Modal Open / Close Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // WhatsApp Order Formatting & Redirect
+    function handleWhatsAppOrder() {
+      const { items, itemTotal, deliveryCharge, grandTotal } = getCartTotals();
+      if (items.length === 0) {
+        showToast('Please add at least one item to your cart.');
+        return;
+      }
+
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const address = document.getElementById('custAddress').value.trim();
+      const payment = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'UPI on Delivery';
+
+      if (!name || !phone || !address) {
+        showToast('Please fill in Name, Mobile Number, and Address.');
+        return;
+      }
+
+      const hub = getActiveHub();
+      const itemLines = items.map(i => `• ${i.name} (${i.unit}) x ${i.qty} = ₹${i.lineTotal}`).join('\n');
+
+      const message = [
+        `*New QuickKerala Order* 🛒`,
+        `📍 *Hub:* ${hub.name} (${hub.eta})`,
+        ``,
+        `*Customer Details:*`,
+        `Name: ${name}`,
+        `Mobile: ${phone}`,
+        `Address: ${address}`,
+        `Payment: ${payment}`,
+        ``,
+        `*Order Items:*`,
+        itemLines,
+        ``,
+        `Item Total: ₹${itemTotal}`,
+        `Delivery Charge: ${deliveryCharge === 0 ? 'FREE' : '₹' + deliveryCharge}`,
+        `*Grand Total: ₹${grandTotal}*`,
+      ].join('\n');
+
+      const whatsappUrl = `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // Event Listeners
+    document.getElementById('openHubBtn').addEventListener('click', () => openModal('hubModal'));
+    document.getElementById('closeHubBtn').addEventListener('click', () => closeModal('hubModal'));
+    document.getElementById('openCartBtn').addEventListener('click', () => openModal('cartModal'));
+    document.getElementById('closeCartBtn').addEventListener('click', () => closeModal('cartModal'));
+
+    document.getElementById('hubModal').addEventListener('click', (e) => {
+      if (e.target.id === 'hubModal') closeModal('hubModal');
+    });
+    document.getElementById('cartModal').addEventListener('click', (e) => {
+      if (e.target.id === 'cartModal') closeModal('cartModal');
+    });
+
+    document.getElementById('detectLocationBtn').addEventListener('click', () => {
+      selectHub('paivalike');
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderProducts();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      setCategory('all');
+    });
+
+    document.getElementById('whatsappOrderBtn').addEventListener('click', handleWhatsAppOrder);
+
+    // Initialize App
+    renderHubUI();
+    renderCategories();
+    renderProducts();
+    renderCartUI();
+  </script>
+</body>
+</html>
